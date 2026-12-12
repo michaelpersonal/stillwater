@@ -91,7 +91,6 @@ void cabin(){
     for(int i=0;i<5;i++)block(0,1.129f-i*.153f,-1.77f-i*.258f,1.48f,.09f,.274f,cedar);
     for(float k:{-1.f,1.f})beam(at(.58f*k,1.04f,-1.56f),at(.58f*k,.33f,-2.9f),.093f,timber,u);
     // Fieldstone flue.
-    chimney=at(-2.55f,7.06f,2.53f);
     block(-2.55f,3.91f,2.53f,.81f,6.21f,.91f,V{52,46,41},Rock);
     for(int j=0;j<33;j++)for(int k=0;k<4;k++)for(int i=0;i<3;i++){
         float a=k*pi*.5f;
@@ -99,7 +98,9 @@ void cabin(){
         stone(p,V{.199f,.12f,.204f},V{123,113,101}*rnd(.67f,1.15f),6);
     }
     block(-2.55f,7.01f,2.53f,1.22f,.117f,1.27f,slate,Rock);
-    block(-2.55f,7.14f,2.53f,.56f,.182f,.56f,dark,Metal);
+    constexpr float flueY=7.14f,flueHeight=.182f;
+    block(-2.55f,flueY,2.53f,.56f,flueHeight,.56f,dark,Metal);
+    chimney=at(-2.55f,flueY+flueHeight*.5f,2.53f);
 }
 const V A{-.63f,.302f,4.89f},B{3.07f,.302f,12.77f},D=unit(B-A),R=cross(Y,D);
 void rope(V a,V b,float slack,float r){

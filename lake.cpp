@@ -9,9 +9,28 @@ struct Shot {
     Camera cam;
     int w;
     vector<V> reflection;
+    struct Puff { V center; float radius,weight; };
+    vector<Puff> plume;
     Shot(float t,int size):time(t),travel(.82f*t/8+.18f*smooth(t/8)),light(step(.3f,6.9f,t)),
         cam{{.85f*travel,2.16f+.014f*sinf(t*.88f),1.54f*travel},horizon+.006f*travel,.5f+.026f*travel,false},
-        w(size),reflection(size*size){}
+        w(size),reflection(size*size){
+        // Follow each parcel from the flue. Initially buoyant, it gradually
+        // takes on the wind speed. Negative birth times fill the first frame.
+        constexpr float interval=.085f;
+        for(int i=int(floorf(t/interval));i*interval>t-5.6f;--i){
+            float birth=i*interval,age=t-birth;
+            float drift=age-.83f*(1-expf(-age/.83f));
+            float lift=1.12f*(1-expf(-1.15f*age))+.36f*age;
+            float spread=1-expf(-age);
+            V center={1.48f*drift, lift, -.1f*drift};
+            center+=V{noise(birth*1.2f,31),noise(birth*1.34f,56),noise(birth,83)}
+                *(.23f*spread+.046f*age);
+            float radius=(.294f+age*.17f)*(1+.21f*spread*noise(birth*2,7));
+            float weight=step(0,interval,age)*step(5.6f,.42f,age)
+                *(.91f+.33f*noise(birth*2.4f,18));
+            plume.push_back({center,radius,weight});
+        }
+    }
     V air(float u,float v,float d){
         float x=u+.5f-cam.center,y=v+horizon-cam.horiz;
         float dx=.99f-x,dy=y-.277f;
@@ -78,18 +97,33 @@ struct Shot {
         surface=mix(surface,a*.53f,occlude*.85f);
         return surface*(1-.26f*occlude)+white*((n*2.8f+waves*5)*fade);
     }
-    V smoke(V c,V ray,float depth){
+    V smoke(V c,V ray,float depth)const{
         float z=chimney.z-cam.eye.z;
-        if(z>depth)return c;
         V q=cam.eye+ray*z-chimney;
-        if(q.x<-.75f||q.x>6||q.y<-.1f||q.y>4.5f)return c;
-        float s=q.y*.66f+q.x*.44f;
-        float f=fb(q.x*1.44f-time*.47f,q.y*1.57f-time*.41f,5,.59f);
-        float x=q.x-.2f*q.y-.47f*q.y*q.y+.6f*f+.19f*sinf(q.y*4-time*1.67f);
-        float w=.226f+s*.37f;
-        float a=expf(-sq(x/max(.06f,w)))*step(.04f,.32f,q.y)*step(4.3f,.39f,s);
-        float density=sat(.63f+f+.39f*fb(q.x*5-time,q.y*5-time*2,4));
-        return mix(c,V{158,154,152}+white*(f*36+q.y*12),a*density);
+        if(depth<z-2.6f||q.x<-.95f||q.x>9.5f||q.y<-.14f||q.y>5.7f)return c;
+        // Advect the fine detail along the bend, keeping the mouth steady.
+        float rise=step(0,1.4f,q.y),s=q.y+.65f*q.x-time;
+        float curl=fb(2*s,2*q.y-.67f*time,5,.59f);
+        float eddy=fb(3*s+23,2.3f*q.x-1.9f*time,5,.56f);
+        V warped=q+V{curl,eddy,0}*(.06f+.48f*rise);
+        float opticalDepth=0,illumination=0;
+        for(const auto& puff:plume){
+            V delta=warped+ray*puff.center.z-puff.center;
+            float r=puff.radius;
+            float d2=(sq(delta.x)+sq(delta.y))/sq(r);
+            if(d2>=1)continue;
+            float visibility=step(-r,r,depth-z-puff.center.z);
+            float density=puff.weight*sq(1-d2)*visibility/r;
+            opticalDepth+=density;
+            illumination+=density*sat(.48f+(.36f*delta.x+.62f*delta.y)/r);
+        }
+        if(opticalDepth<=0)return c;
+        float detail=fb(6*s+curl,q.y*7-time*3+eddy,4,.62f);
+        float opacity=1-expf(-.23f*opticalDepth*max(.19f,1+.68f*detail+.5f*curl));
+        // A dense, sunlit core at the vent, cooling into gray wisps aloft.
+        V base=mix(V{145,141,136},V{83,84,90},step(.65f,1.98f,q.y));
+        V tint=base+V{82,77,69}*(illumination/opticalDepth)+white*(17*detail);
+        return mix(c,tint,opacity*step(-.095f,.045f,q.y));
     }
     vector<unsigned char> frame(int N){
         mirror();
