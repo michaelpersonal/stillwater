@@ -1,9 +1,15 @@
 # Stillwater
 
+**[中文制作手记｜湖底藏着一台相机：用 C++ 算出 Stillwater 的八秒钟](docs/making-of.zh-CN.md)**
+
+从第 96 帧拆开看：258 万个三角形怎样变成一座湖畔木屋，倒影为何能看见码头底面，以及烟囱里的烟为什么在第 0 帧就已经飘起来了。附渲染中间图、数学推导和三个动手实验。
+
+![Stillwater — eight-second silent preview of the CPU render](docs/lake.webp)
+
 Eight seconds beside a mountain lake. 192 frames at 24 fps, 1080 × 1080,
 with a stereo soundtrack. The composition and camera move are inspired by
 the right side of [this comparison](https://x.com/JamesMalsawm/status/2122910168098730290).
-The comparison is not an input to the renderer.
+Neither the comparison nor the illustrations in `docs/` are inputs to the renderer.
 
 ## Rebuild
 
