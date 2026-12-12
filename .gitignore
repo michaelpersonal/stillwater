@@ -1,0 +1,13 @@
+tools/
+*.exe
+*.pdb
+*.obj
+*.lib
+*.ppm
+*.wav
+preview*.png
+still-*.png
+Stillwater.mp4
+Stillwater-source.zip
+/lake
+__pycache__/
